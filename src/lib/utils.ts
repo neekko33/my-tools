@@ -44,3 +44,29 @@ export function readJsonByLine(file: File): Promise<LogEntry[]> {
 export function formatTime(time: string): string {
   return dayjs(time).tz('Asia/Tokyo').format('YYYY-MM-DD HH:mm:ss')
 }
+
+export function ipCheck(ipList: string[]): boolean {
+  if (ipList.length === 0) return true
+  for (const ip of ipList) {
+    if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)) {
+      return false
+    }
+    const octets = ip.split('.').map(Number)
+    if (octets.some(octet => octet < 0 || octet > 255)) {
+      return false
+    }
+  }
+  return true
+}
+
+export function getIpList(input: string): string[] {
+  if (!input.trim()) return []
+  return input.split(',').map(ip => ip.trim())
+}
+
+export function parseIps(input: string): string {
+  if (!input.trim()) return ''
+  const ipRegex = /(?<!\d)(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}(?!\d)/g
+  const ips = input.match(ipRegex) ?? []
+  return ips.join(',')
+}
