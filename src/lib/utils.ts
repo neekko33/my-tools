@@ -1,47 +1,29 @@
 import type { LogEntry } from '../types'
 import dayjs from './dayjs'
 
-export function readJsonByLine(file: File): Promise<LogEntry[]> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    const logEntries: LogEntry[] = []
-
-    reader.onload = event => {
-      const text = event.target?.result as string
-      const lines = text.split('\n')
-
-      let lineIndex = 0
-      for (const line of lines) {
-        try {
-          const trimmed = line.trim()
-          if (!trimmed) {
-            lineIndex += 1
-            continue
-          }
-          const json = JSON.parse(trimmed)
-          logEntries.push({
-            id: `${file.name}:${lineIndex}`,
-            event_id: json.event_id,
-            time: json.time,
-            logmsg: json.logmsg,
-          })
-        } catch (e) {
-          // Skip lines that are not valid JSON
-        }
-        lineIndex += 1
-      }
-      resolve(logEntries)
+export async function readJsonByLine(file: File, fileIndex = 0): Promise<LogEntry[]> {
+  const entries: LogEntry[] = []
+  const lines = (await file.text()).split('\n')
+  for (const [index, line] of lines.entries()) {
+    if (!line.trim()) continue
+    try {
+      const json = JSON.parse(line)
+      if (typeof json?.logmsg !== 'string') continue
+      entries.push({
+        id: `${fileIndex}:${index}`,
+        event_id: json.event_id,
+        time: json.time,
+        logmsg: json.logmsg,
+      })
+    } catch {
+      // Ignore malformed lines so the rest of the file stays readable.
     }
-
-    reader.onerror = error => {
-      reject(error)
-    }
-
-    reader.readAsText(file)
-  })
+  }
+  return entries
 }
 
 export function formatTime(time: string): string {
+  if (!time || !dayjs(time).isValid()) return '—'
   return dayjs(time).tz('Asia/Tokyo').format('YYYY-MM-DD HH:mm:ss')
 }
 
@@ -61,7 +43,7 @@ export function ipCheck(ipList: string[]): boolean {
 
 export function getIpList(input: string): string[] {
   if (!input.trim()) return []
-  return input.split(',').map(ip => ip.trim())
+  return input.split(/[，,\s]+/).filter(Boolean)
 }
 
 export function parseIps(input: string): string {

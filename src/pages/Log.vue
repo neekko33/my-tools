@@ -1,114 +1,183 @@
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
+  import { computed, ref, shallowRef } from 'vue'
   import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller'
   import { readJsonByLine, formatTime } from '@/lib/utils'
   import type { LogEntry } from '@/types'
+  import Icon from '@/components/Icon.vue'
 
-  const searchQuery = ref('')
   const MAX_DISPLAY = 2000
-  const allJSONData = ref<LogEntry[]>([])
-  const filteredData = ref<LogEntry[]>([])
-
-  const queryList = computed(() => {
-    const queries = searchQuery.value
-      .split(' ')
-      .map(q => q.trim())
-      .filter(q => q.length > 0)
-    return queries.length > 0 ? queries : []
+  const input = ref<HTMLInputElement>()
+  const logs = shallowRef<LogEntry[]>([])
+  const loading = ref(false)
+  const dragging = ref(false)
+  const error = ref('')
+  const query = ref('')
+  const terms = computed(() => query.value.toLowerCase().split(/\s+/).filter(Boolean))
+  const filtered = computed(() => {
+    if (!terms.value.length) return logs.value
+    return logs.value.filter(entry => {
+      const message = entry.logmsg.toLowerCase()
+      return terms.value.every(term => message.includes(term))
+    })
   })
-
-  const totalCount = computed(() => allJSONData.value.length)
-  const filteredCount = computed(() => filteredData.value.length)
-  const hasQuery = computed(() => queryList.value.length > 0)
-  const displayedData = computed(() => filteredData.value.slice(0, MAX_DISPLAY))
-  const isTruncated = computed(() => filteredCount.value > MAX_DISPLAY)
-
-  function handleFileUpload(event: Event) {
-    const target = event.target as HTMLInputElement
-    const files = target.files
-
-    if (files) {
-      const fileReadPromises = Array.from(files).map(file => readJsonByLine(file))
-      Promise.all(fileReadPromises)
-        .then(results => {
-          allJSONData.value = results.flat()
-          filteredData.value = allJSONData.value
-        })
-        .catch(error => {
-          console.error('Error reading files:', error)
-        })
+  const displayed = computed(() => filtered.value.slice(0, MAX_DISPLAY))
+  const pattern = computed(() => {
+    const escaped = terms.value.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    return escaped.length ? new RegExp('(' + escaped.join('|') + ')', 'gi') : null
+  })
+  function parts(message: string) {
+    return pattern.value ? message.split(pattern.value) : [message]
+  }
+  async function load(files?: FileList | null) {
+    dragging.value = false
+    if (!files?.length || loading.value) return
+    loading.value = true
+    error.value = ''
+    try {
+      const entries = (await Promise.all(Array.from(files, readJsonByLine))).flat()
+      if (entries.length) {
+        query.value = ''
+        logs.value = entries
+      } else {
+        error.value = '未找到有效日志，请检查文件是否每行包含一个带 logmsg 字符串的 JSON 对象。'
+      }
+    } catch {
+      error.value = '无法读取文件，请重新选择。'
+    } finally {
+      loading.value = false
+      if (input.value) input.value.value = ''
     }
   }
-
-  function highLight(logmsg: string) {
-    let highlighted = logmsg
-    queryList.value.forEach(query => {
-      const regex = new RegExp(`(${query})`, 'gi')
-      highlighted = highlighted.replace(regex, '<span class="mark">$1</span>')
-    })
-    return highlighted
-  }
-
-  function handleSearch() {
-    filteredData.value = allJSONData.value.filter(entry =>
-      queryList.value.every(query => entry.logmsg.toLowerCase().includes(query.toLowerCase())),
-    )
-  }
-
-  function handleClear() {
-    searchQuery.value = ''
-    filteredData.value = allJSONData.value
-  }
 </script>
-
 <template>
-  <div id="app" class="min-h-screen flex flex-col gap-4 px-4 sm:px-6 lg:px-10 py-6 app-shell">
-    <section class="panel controls-panel floating-controls">
-      <div class="search-wrap">
-        <div class="search-field">
-          <input
-            v-model="searchQuery"
-            class="search-input"
-            placeholder="输入搜索词，例如：error timeout 503"
-            @keyup.enter="handleSearch" />
-        </div>
-        <button class="primary-button" :disabled="!hasQuery" @click="handleSearch">搜索</button>
-        <button class="secondary-button" :disabled="searchQuery.length === 0" @click="handleClear">重置</button>
-        <label class="upload-button">
-          <input type="file" multiple class="sr-only" @change="handleFileUpload" />
-          <span>加载日志文件</span>
-        </label>
-      </div>
+  <main>
+    <div class="heading">
+      <h1>Heroku 日志阅读器</h1>
+      <input ref="input" type="file" multiple hidden @change="load(input?.files)" />
+      <button v-if="logs.length" class="primary" :disabled="loading" @click="input?.click()">
+        <Icon name="upload" />{{ loading ? '读取中…' : '更换文件' }}
+      </button>
+    </div>
+    <p v-if="error" role="alert" class="error">{{ error }}</p>
+    <section
+      v-if="!logs.length"
+      class="panel empty"
+      :class="{ dragging }"
+      @dragover.prevent="dragging = true"
+      @dragleave.self="dragging = false"
+      @drop.prevent="load($event.dataTransfer?.files)"
+    >
+      <img src="/log.svg" width="240" alt="" />
+      <h2>拖放日志文件到这里</h2>
+      <p>可一次选择多个文件，每行一个 JSON 对象，包含 logmsg 字段。</p>
+      <button class="primary" :disabled="loading" @click="input?.click()">
+        <Icon name="upload" />{{ loading ? '读取中…' : '选择日志文件' }}
+      </button>
     </section>
-
-    <main class="panel log-panel full-screen-log">
-      <div v-if="totalCount === 0" class="empty-state">
-        <p class="empty-title">选择 JSON 日志文件开始。</p>
-        <p class="empty-subtitle">支持多文件加载，所有数据仅在浏览器本地处理。</p>
+    <section v-else class="panel results">
+      <div class="search">
+        <Icon name="search" />
+        <input
+          v-model="query"
+          aria-label="搜索日志"
+          placeholder="搜索日志，多个关键词用空格分隔"
+          @keydown.esc="query = ''"
+        />
+        <button v-if="query" aria-label="清空搜索" @click="query = ''"><Icon name="close" /></button>
       </div>
-      <div v-else class="h-full flex flex-col min-h-0">
-        <div v-if="isTruncated" class="truncate-note">
-          仅显示前 {{ MAX_DISPLAY }} 条结果，请细化搜索查看更多。
-        </div>
-        <div v-if="filteredCount === 0" class="no-results">未找到匹配项，请尝试更短的关键词或清除筛选。</div>
-        <DynamicScroller
-          :items="displayedData"
-          :min-item-size="52"
-          key-field="id"
-          class="flex-1 h-full overflow-y-auto log-scroller">
-          <template #default="{ item, index, active }">
-            <DynamicScrollerItem
-              :item="item"
-              :size-dependencies="[item.logmsg, searchQuery]"
-              :active="active"
-              :data-index="index"
-              class="log-row">
-              <div class="log-meta">[{{ formatTime(item.time) }}]</div>
-              <div class="log-text" v-html="highLight(item.logmsg)"></div>
-            </DynamicScrollerItem>
-          </template>
-        </DynamicScroller>
+      <p aria-live="polite">
+        匹配 {{ filtered.length }} / {{ logs.length }} 条 · 东京时间
+        <span v-if="filtered.length > MAX_DISPLAY"> · 仅显示前 {{ MAX_DISPLAY }} 条</span>
+      </p>
+      <div v-if="!filtered.length" class="empty">
+        <p>没有同时匹配所有关键词的日志</p>
+        <button class="secondary" @click="query = ''">清空搜索</button>
       </div>
-    </main>
-  </div>
+      <DynamicScroller v-else :items="displayed" :min-item-size="48" key-field="id" class="scroller">
+        <template #default="{ item, index, active }">
+          <DynamicScrollerItem
+            :item="item"
+            :size-dependencies="[item.logmsg, query]"
+            :active="active"
+            :data-index="index"
+            class="entry"
+          >
+            <time>{{ formatTime(item.time) }}</time>
+            <div>
+              <span v-for="(part, i) in parts(item.logmsg)" :key="i" :class="{ highlight: i % 2 }">{{
+                part
+              }}</span>
+            </div>
+          </DynamicScrollerItem>
+        </template>
+      </DynamicScroller>
+    </section>
+  </main>
 </template>
+<style scoped>
+  main {
+    width: min(1200px, 90%);
+  }
+  .error {
+    margin-bottom: 16px;
+  }
+  .panel.empty {
+    border: 2px dashed var(--line);
+    gap: 12px;
+  }
+  .empty button {
+    margin-top: 12px;
+  }
+  .panel.dragging {
+    border-color: var(--accent);
+    background: var(--soft);
+  }
+  .results {
+    overflow: hidden;
+  }
+  .search {
+    width: auto;
+    margin: 18px 18px 10px;
+  }
+  .results > p {
+    padding: 0 18px 14px;
+    font-size: 14px;
+  }
+  .scroller {
+    height: max(320px, calc(100dvh - 345px));
+    overflow: auto;
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 20px;
+    font:
+      14px/1.7 ui-monospace,
+      monospace;
+    border-top: 1px solid var(--line);
+    padding: 12px 18px;
+  }
+  .entry:hover {
+    background: var(--soft);
+  }
+  .entry div {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  time {
+    color: var(--green);
+  }
+  .highlight {
+    background: #ffda87;
+    color: #452507;
+  }
+  @media (max-width: 760px) {
+    .entry {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .search {
+      font-size: 14px;
+    }
+  }
+</style>

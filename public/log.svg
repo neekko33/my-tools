@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 210" fill="none">
+ <defs>
+  <linearGradient id="shell" x2=".6" y2="1"><stop stop-color="#ffbf72"/><stop offset="1" stop-color="#ff6926"/></linearGradient>
+  <linearGradient id="screen" x2=".4" y2="1"><stop stop-color="#464356"/><stop offset="1" stop-color="#232131"/></linearGradient>
+  <filter id="blur" x="-50%" width="200%" y="-100%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+ </defs>
+ <ellipse cx="190" cy="180" rx="84" ry="9" fill="#e36420" opacity=".3" filter="url(#blur)"/>
+ <g stroke="#fa8741" stroke-linecap="round">
+  <path d="M47 136Q14 88 165 71T328 96Q340 145 160 145T47 136Z" stroke-dasharray="4 6" opacity=".65" transform="rotate(-12 190 105)"/>
+  <path d="M69 58h12m-6-6v12m222 78h12m-6-6v12" stroke-width="3"/>
+  <circle cx="320" cy="86" r="4" fill="#ffa04a"/><circle cx="60" cy="145" r="4" stroke-width="2"/>
+ </g>
+ <g transform="rotate(11 205 105)">
+  <rect x="142" y="37" width="133" height="124" rx="14" fill="#ffbe82" stroke="#ffb06a" stroke-width="3"/>
+  <rect x="140" y="32" width="133" height="124" rx="14" fill="#fffbf6" stroke="#ffc992" stroke-width="2"/>
+  <path d="M161 49h52m12 0h26m-90 14h90m-83 14h80" stroke="#ffcb96" stroke-width="5" stroke-linecap="round"/>
+ </g>
+ <g transform="rotate(-7 183 110)">
+  <rect x="103" y="59" width="160" height="111" rx="17" fill="#d94b13"/>
+  <rect x="100" y="53" width="160" height="112" rx="17" fill="url(#shell)" stroke="#ff9549" stroke-width="2"/>
+  <path d="M105 66Q107 56 119 56h122" stroke="#ffdb9e" stroke-width="2" stroke-linecap="round"/>
+  <rect x="107" y="79" width="146" height="79" rx="11" fill="url(#screen)"/>
+  <g fill="white"><circle cx="117" cy="67" r="3.5"/><circle cx="129" cy="67" r="3.5"/><circle cx="141" cy="67" r="3.5"/></g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+   <path d="m124 97 11 10-11 10m20 0h18" stroke="#fff" stroke-width="5"/>
+   <path d="M124 133h37m12 0h32m-81 12h16" stroke="#ffa45f" stroke-width="4"/>
+   <path d="M150 145h46m18-12h19" stroke="#898495" stroke-width="4"/>
+  </g>
+ </g>
+</svg>
