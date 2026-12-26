@@ -15,6 +15,12 @@
       description: '批量增删 IP 地址，提取并格式化列表，实时预览变更。',
       keywords: 'whitelist editor ipv4',
     },
+    {
+      id: 'json',
+      name: 'JSON 格式化',
+      description: '格式化或压缩 JSON，将 Unicode 转义还原为可读的日文、中文等字符。',
+      keywords: 'formatter pretty minify 解码 反转义 日语 日本語 emoji',
+    },
   ]
   const query = ref('')
   const search = ref<HTMLInputElement>()

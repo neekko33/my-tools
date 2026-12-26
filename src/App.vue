@@ -10,12 +10,7 @@
     localStorage.setItem('theme', dark.value ? 'dark' : 'light')
   })
   watchEffect(() => {
-    document.title =
-      route.name === 'Log'
-        ? 'Heroku 日志阅读器 · My Tools'
-        : route.name === 'IP'
-          ? 'IP 白名单编辑器 · My Tools'
-          : 'My Tools'
+    document.title = route.meta.title ? `${route.meta.title} · My Tools` : 'My Tools'
   })
 </script>
 <template>

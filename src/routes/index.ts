@@ -9,12 +9,20 @@ const routes = [
   {
     path: '/log',
     name: 'Log',
+    meta: { title: 'Heroku 日志阅读器' },
     component: () => import('@/pages/Log.vue'),
   },
   {
     path: '/ip',
     name: 'IP',
+    meta: { title: 'IP 白名单编辑器' },
     component: () => import('@/pages/IP.vue'),
+  },
+  {
+    path: '/json',
+    name: 'JSON',
+    meta: { title: 'JSON 格式化' },
+    component: () => import('@/pages/JSON.vue'),
   },
 ]
 

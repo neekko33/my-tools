@@ -237,11 +237,20 @@ article.ip {
   --tint: #e1f7f1;
   --dot: #56bcaa48;
 }
+article.json {
+  --tool: #6650ca;
+  --tint: #eeeaff;
+  --dot: #9880ec48;
+}
 .dark article {
   --tint: #402e25;
 }
 .dark article.ip {
   --tint: #183936;
+}
+.dark article.json {
+  --tool: #baaaff;
+  --tint: #30294b;
 }
 article:hover {
   transform: translateY(-3px);
@@ -340,6 +349,14 @@ footer svg {
   color: var(--red);
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+@media (min-width: 960px) {
+  .cards:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cards:has(> :nth-child(3)) .art img {
+    height: 184px;
+  }
 }
 @media (max-width: 760px) {
   .bar {
